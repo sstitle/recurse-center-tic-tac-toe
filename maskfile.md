@@ -27,3 +27,12 @@ cmake --build build
 $MASK build
 ./build/tic-tac-toe
 ```
+
+## run-computer
+
+> Run the C++ project against the computer
+
+```bash
+$MASK build
+./build/tic-tac-toe -m computer
+```

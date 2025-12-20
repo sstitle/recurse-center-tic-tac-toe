@@ -9,11 +9,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS
     ON
     CACHE INTERNAL "")
 if(CMAKE_EXPORT_COMPILE_COMMANDS)
-  set(CMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES
+    set(CMAKE_CXX_STANDARD_INCLUDE_DIRECTORIES
       ${CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES})
 endif()
-find_package(Boost CONFIG REQUIRED)
-# find_package(Boost REQUIRED COMPONENTS program_options)
+find_package(Boost CONFIG REQUIRED COMPONENTS program_options)
 
 add_executable(tic-tac-toe src/main.cpp)
-target_link_libraries(tic-tac-toe PRIVATE Boost::boost)
+target_link_libraries(tic-tac-toe PRIVATE Boost::boost Boost::program_options)

@@ -2,7 +2,12 @@
 #include <cstdint>
 #include <cstdlib>
 #include <expected>
+#include <functional>
 #include <iostream>
+
+#include <boost/program_options.hpp>
+
+namespace po = boost::program_options;
 
 enum class Player : std::uint8_t { X, O };
 
@@ -106,10 +111,34 @@ auto IsFull(const Board &board) -> bool {
                      [](CellState cell) { return cell != CellState::Empty; });
 }
 
-int main() {
-  std::print("Welcome to Tic-Tac-Toe!\n");
-  std::print("You're currently playing in pass-and-play mode.\n\n");
+// A MoveProvider takes the current board state and returns a 1-indexed cell
+using MoveProvider = std::function<uint8_t(const Board &)>;
 
+auto GetHumanMove(const Board &board) -> uint8_t {
+  while (true) {
+    std::print("Enter a number between 1 and 9 to place your mark: ");
+    char input{'0'};
+    if (!(std::cin >> input)) {
+      std::print("\nEnd of input. Exiting.\n");
+      std::exit(EXIT_SUCCESS);
+    }
+
+    auto result = ValidateInput(input);
+    if (!result) {
+      std::print("Invalid input!\n\n");
+      continue;
+    }
+    return result.value();
+  }
+}
+
+auto GetComputerMove(const Board &board) -> uint8_t {
+  throw std::runtime_error("Computer player AI not implemented");
+}
+
+enum class GameMode { PassAndPlay, Computer };
+
+void PlayGame(MoveProvider player_x_move, MoveProvider player_o_move) {
   Player current_player = Player::X;
   Board board;
   std::print("Starting board state:\n");
@@ -118,20 +147,14 @@ int main() {
   bool game_over{false};
   while (!game_over) {
     std::print("Player {}, it's your turn.\n", ToStringView(current_player));
-    std::print("Enter a number between 1 and 9 to place your mark: ");
 
-    // Get the user's input and validate it
-    char input{'0'};
-    std::cin >> input;
+    // Get the move from the appropriate provider
+    MoveProvider &current_move_provider =
+        current_player == Player::X ? player_x_move : player_o_move;
+    const uint8_t index = current_move_provider(board);
 
-    auto result = ValidateInput(input);
-    if (!result) {
-      std::print("Invalid input!\n\n");
-      continue;
-    }
-
-    const uint8_t index = result.value();
-    std::print("The user input {}\n\n", index);
+    std::print("Player {} chose position {}\n\n", ToStringView(current_player),
+               index);
 
     // Place the mark on the board and draw the updated board
     CellState cell_state = ToCellState(current_player);
@@ -154,6 +177,70 @@ int main() {
 
     // Switch players
     current_player = current_player == Player::X ? Player::O : Player::X;
+  }
+}
+
+void PlayPassAndPlay() {
+  std::print("You're currently playing in pass-and-play mode.\n\n");
+  PlayGame(GetHumanMove, GetHumanMove);
+}
+
+void PlayComputer() {
+  std::print("You're playing against the computer.\n\n");
+  PlayGame(GetHumanMove, GetComputerMove);
+}
+
+int main(int argc, char *argv[]) {
+  po::options_description desc("Tic-Tac-Toe Options");
+  desc.add_options()
+    ("help,h", "Show help message")
+    ("mode,m", po::value<std::string>()->default_value("pass-and-play"),
+     "Game mode: 'pass-and-play' (default) or 'computer'");
+
+  po::variables_map vm;
+  try {
+    po::store(po::parse_command_line(argc, argv, desc), vm);
+    po::notify(vm);
+  } catch (const po::error &e) {
+    std::print("Error: {}\n", e.what());
+    std::cout << desc << std::endl;
+    return EXIT_FAILURE;
+  }
+
+  if (vm.count("help")) {
+    std::cout << desc << std::endl;
+    return EXIT_SUCCESS;
+  }
+
+  std::string mode_str = vm["mode"].as<std::string>();
+  GameMode mode;
+  if (mode_str == "pass-and-play") {
+    mode = GameMode::PassAndPlay;
+  } else if (mode_str == "computer") {
+    mode = GameMode::Computer;
+  } else {
+    std::print("Error: Unknown mode '{}'. Use 'pass-and-play' or 'computer'.\n",
+               mode_str);
+    return EXIT_FAILURE;
+  }
+
+  std::print("Welcome to Tic-Tac-Toe!\n");
+
+  try {
+      switch (mode) {
+      case GameMode::PassAndPlay:
+        PlayPassAndPlay();
+        break;
+      case GameMode::Computer:
+        std::print("Computer player AI not yet implemented\n");
+        return EXIT_FAILURE;
+        // TODO (stitle): Implement computer player AI with interviewer
+        // PlayComputer();
+        // break;
+      }
+  } catch (const std::exception &e) {
+    std::print("Error: {}\n", e.what());
+    return EXIT_FAILURE;
   }
 
   return EXIT_SUCCESS;

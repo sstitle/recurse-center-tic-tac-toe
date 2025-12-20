@@ -40,6 +40,7 @@
               cmake
               ninja
               clang
+              boost
 
               nixd
               nil
