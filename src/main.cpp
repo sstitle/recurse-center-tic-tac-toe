@@ -4,7 +4,7 @@
 #include <expected>
 #include <iostream>
 
-enum class Player { X, O };
+enum class Player : std::uint8_t { X, O };
 
 auto ToStringView(Player player) -> std::string_view {
   switch (player) {
