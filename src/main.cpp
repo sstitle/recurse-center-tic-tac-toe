@@ -6,7 +6,7 @@
 
 enum class Player { X, O };
 
-std::string_view ToStringView(Player player) {
+auto ToStringView(Player player) -> std::string_view {
     switch (player) {
         case Player::X: return "X";
         case Player::O: return "O";
@@ -15,14 +15,14 @@ std::string_view ToStringView(Player player) {
 
 enum class CellState : std::uint8_t { Empty, X, O };
 
-CellState ToCellState(Player player) {
+auto ToCellState(Player player) -> CellState {
     switch (player) {
         case Player::X: return CellState::X;
         case Player::O: return CellState::O;
     }
 }
 
-std::string_view ToStringView(CellState state) {
+auto ToStringView(CellState state) -> std::string_view {
     switch (state) {
         case CellState::Empty: return " ";
         case CellState::X: return "X";
@@ -39,19 +39,15 @@ enum class GameError {
     INVALID_INPUT = 1,
 };
 
-std::expected<uint8_t, GameError> ValidateInput(char input) {
+auto ValidateInput(char input) -> std::expected<uint8_t, GameError> {
     if (input < '1' || input > '9') {
         return std::unexpected(GameError::INVALID_INPUT);
     }
     return input - '0';
 }
 
-uint8_t RowColToIndex(uint8_t row, uint8_t col) {
+auto RowColToIndex(uint8_t row, uint8_t col) -> uint8_t {
     return row * 3 + col;
-}
-
-std::pair<uint8_t, uint8_t> IndexToRowCol(uint8_t index) {
-    return {index / 3, index % 3};
 }
 
 void Draw(const Board& board) {
@@ -71,17 +67,21 @@ void Draw(const Board& board) {
 }
 
 constexpr std::array<std::array<int, 3>, 8> K_WINNING_PATTERNS = {{
+    // rows
     {0, 1, 2},
     {3, 4, 5},
-    {6, 7, 8}, // rows
+    {6, 7, 8},
+    // columns
     {0, 3, 6},
     {1, 4, 7},
-    {2, 5, 8}, // columns
+    {2, 5, 8},
+    // diagonals
     {0, 4, 8},
-    {2, 4, 6} // diagonals
+    {2, 4, 6}
 }};
 
 auto CheckWinner(const Board &board) -> std::optional<Player> {
+  // For each pattern, we check if all cells are the same as the first and not empty
   for (const auto &pattern : K_WINNING_PATTERNS) {
     const CellState first_cell = board.cells[pattern[0]];
     if (first_cell != CellState::Empty && first_cell == board.cells[pattern[1]] &&
